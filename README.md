@@ -124,6 +124,7 @@ git checkout -b fitur/nama-fitur
 
 ## Catatan Keamanan
 
+- Dari dashboard, pilih beberapa file pada perangkat lalu gunakan **Buat ZIP & Enkripsi**. Maksimal 20 file dengan ukuran total 30 MB akan dibuat sebagai arsip ZIP dan langsung dienkripsi menggunakan kunci device. Arsip `.zip.enc` disimpan di storage device dan akan kembali menjadi file `.zip` saat perangkat dipulihkan.
 - Password akun baru harus 12-128 karakter; username maksimal 64 karakter.
 - Gunakan `APP_ENV=production` pada hosting. Aplikasi akan menolak secret pendek atau cookie sesi yang tidak aman dan memakai Waitress tanpa debug.
 - Pasang HTTPS di reverse proxy/platform hosting sebelum membuka aplikasi ke internet.

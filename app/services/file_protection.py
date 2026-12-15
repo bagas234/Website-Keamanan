@@ -1,13 +1,19 @@
 import os
 import uuid
+import zipfile
 
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
 from flask import current_app
 from cryptography.fernet import Fernet, InvalidToken
+from werkzeug.datastructures import FileStorage
 
 from app.database.connection import get_db
+
+MAX_ZIP_UPLOAD_BYTES = 30 * 1024 * 1024
+MAX_ZIP_UPLOAD_FILES = 20
 
 
 def _resolve_within(path, root, error_message):
@@ -15,6 +21,113 @@ def _resolve_within(path, root, error_message):
     if not resolved.is_relative_to(root):
         raise ValueError(error_message)
     return resolved
+
+
+def encrypt_uploaded_files(
+    device_id: int,
+    uploads: list[FileStorage]
+) -> tuple[str, int]:
+    if not uploads:
+        raise ValueError("Pilih setidaknya satu file.")
+    if len(uploads) > MAX_ZIP_UPLOAD_FILES:
+        raise ValueError(
+            f"Maksimal {MAX_ZIP_UPLOAD_FILES} file dapat ditambahkan."
+        )
+
+    archive = BytesIO()
+    filenames = set()
+    total_size = 0
+
+    with zipfile.ZipFile(
+        archive,
+        mode="w",
+        compression=zipfile.ZIP_DEFLATED
+    ) as zip_file:
+        for upload in uploads:
+            filename = (upload.filename or "").replace("\\", "/").rsplit(
+                "/", 1
+            )[-1].strip()
+
+            if (
+                not filename
+                or filename in {".", ".."}
+                or any(ord(character) < 32 for character in filename)
+            ):
+                raise ValueError("Nama file tidak valid.")
+
+            if filename.casefold() in filenames:
+                raise ValueError(
+                    "Nama file harus berbeda agar isi ZIP tidak tertimpa."
+                )
+            filenames.add(filename.casefold())
+
+            file_data = upload.stream.read(
+                MAX_ZIP_UPLOAD_BYTES - total_size + 1
+            )
+            total_size += len(file_data)
+
+            if total_size > MAX_ZIP_UPLOAD_BYTES:
+                raise ValueError(
+                    "Ukuran total file melebihi batas 30 MB."
+                )
+
+            zip_file.writestr(filename, file_data)
+
+    zip_data = archive.getvalue()
+    device_key = get_device_key(device_id)
+    cipher = Fernet(device_key)
+    encrypted_data = cipher.encrypt(zip_data)
+
+    storage_root = Path(current_app.config["DEVICE_STORAGE"]).resolve()
+    device_path = storage_root / f"device_{device_id}"
+
+    if device_path.is_symlink():
+        raise ValueError("Folder device tidak boleh berupa symbolic link.")
+
+    device_dir = _resolve_within(
+        device_path,
+        storage_root,
+        "Lokasi penyimpanan device tidak valid."
+    )
+    if not device_dir.is_dir():
+        raise FileNotFoundError("Folder device tidak ditemukan.")
+
+    encrypted_path = device_dir / "encrypted"
+    if encrypted_path.is_symlink():
+        raise ValueError("Folder encrypted tidak boleh berupa symbolic link.")
+
+    encrypted_dir = _resolve_within(
+        encrypted_path,
+        device_dir,
+        "Lokasi folder encrypted tidak valid."
+    )
+    encrypted_dir.mkdir(parents=True, exist_ok=True)
+
+    uploads_path = encrypted_dir / "uploads"
+    if uploads_path.is_symlink():
+        raise ValueError("Folder uploads tidak boleh berupa symbolic link.")
+
+    uploads_dir = _resolve_within(
+        uploads_path,
+        encrypted_dir,
+        "Lokasi folder uploads tidak valid."
+    )
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+    archive_id = uuid.uuid4().hex
+    destination = uploads_dir / f"{archive_id}.zip.enc"
+    temp_path = uploads_dir / f".{archive_id}.tmp"
+
+    try:
+        temp_path.write_bytes(encrypted_data)
+        if cipher.decrypt(temp_path.read_bytes()) != zip_data:
+            raise RuntimeError("Verifikasi enkripsi ZIP gagal.")
+        os.replace(temp_path, destination)
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+
+    return archive_id, len(uploads)
 
 
 # ==========================

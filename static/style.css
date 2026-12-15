@@ -19,6 +19,7 @@ input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #3b
 .status.safe{background:#064e3b;color:#a7f3d0}.status.locked{background:#7f1d1d;color:#fecaca}
 .info-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #263449;font-size:13px}.info-row span{color:#9caec4}.info-row strong{text-align:right}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.location-form{display:flex;gap:6px;flex:1;min-width:230px}.location-form input{min-width:100px}
+.zip-upload-form{display:grid;gap:8px;padding:14px 0;border-top:1px solid #263449}.zip-upload-form label{margin:0}.zip-upload-form input[type=file]{padding:9px}.zip-upload-form .note{margin:0 0 4px}
 .note{font-size:11px;color:#91a2b8;margin:14px 0 0}.empty{padding:28px;text-align:center;border:1px dashed #42536b;border-radius:12px;color:#9caec4}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px;border-bottom:1px solid #2b3b52}th{color:#9caec4}.log-tag{white-space:nowrap}
 footer{text-align:center;color:#718096;padding:20px;font-size:12px}

@@ -28,7 +28,7 @@ class Config:
         APP_ENV == "production"
     )
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
-    MAX_CONTENT_LENGTH = 16 * 1024
+    MAX_CONTENT_LENGTH = 32 * 1024 * 1024
 
     DATABASE = os.path.join(BASE_DIR, "instance", "mock_lock.db")
 

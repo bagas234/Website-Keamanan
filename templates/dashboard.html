@@ -79,6 +79,14 @@
       <div class="info-row"><span>Status perangkat</span><strong>{{ d.status }}</strong></div>
       <div class="info-row"><span>Proteksi file</span><strong>{{ "Aktif (simulasi)" if d.encrypted else "Tidak aktif" }}</strong></div>
       <div class="info-row"><span>Lokasi</span><strong>{{ d.location }}</strong></div>
+      <form class="zip-upload-form" method="post" enctype="multipart/form-data"
+            action="{{ url_for('devices.encrypt_uploaded_zip', device_id=d.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="files-{{ d.id }}">File untuk ZIP terenkripsi</label>
+        <input id="files-{{ d.id }}" type="file" name="files" multiple required>
+        <p class="note">Pilih hingga 20 file, maksimal 30 MB total. ZIP akan langsung dienkripsi; pemulihan perangkat akan mendekripsinya.</p>
+        <button class="btn btn-primary" type="submit">Buat ZIP &amp; Enkripsi</button>
+      </form>
       <div class="actions">
         {% if not d.locked %}
         <form method="post" action="{{ url_for('devices.lock_device', device_id=d.id) }}">
@@ -101,7 +109,7 @@
           <button class="btn btn-outline" type="submit">Hapus</button>
         </form>
       </div>
-      <p class="note">Lockdown dan proteksi file pada prototipe ini hanya mengubah status simulasi di database; mengenkripsi file contoh yang telah ditentukan.</p>
+      <p class="note">Lockdown hanya mengubah status simulasi di database dan mengenkripsi file contoh. ZIP unggahan dienkripsi saat dibuat.</p>
     </article>
     {% endfor %}
   </div>

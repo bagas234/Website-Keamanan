@@ -3,7 +3,10 @@ import shutil
 import uuid
 from pathlib import Path
 from datetime import datetime
-from app.services.file_protection import generate_device_key
+from app.services.file_protection import (
+    encrypt_uploaded_files,
+    generate_device_key
+)
 
 from flask import (
     Blueprint,
@@ -178,6 +181,53 @@ def add_device():
     )
 
     return redirect(url_for("main.index"))
+
+
+# ==========================
+# ENCRYPT UPLOADED ZIP
+# ==========================
+
+@devices_bp.route(
+    "/devices/<int:device_id>/files/zip",
+    methods=["POST"]
+)
+@login_required
+def encrypt_uploaded_zip(device_id):
+    device = get_owned_device(device_id)
+    uploads = request.files.getlist("files")
+
+    if not uploads or any(not upload.filename for upload in uploads):
+        flash("Pilih setidaknya satu file untuk dimasukkan ke ZIP.", "danger")
+        return redirect(url_for("main.index"))
+
+    try:
+        _, file_count = encrypt_uploaded_files(device_id, uploads)
+    except ValueError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("main.index"))
+    except (OSError, RuntimeError):
+        current_app.logger.exception(
+            "Gagal membuat ZIP terenkripsi untuk device %s.",
+            device_id
+        )
+        flash(
+            "ZIP gagal dienkripsi. Periksa penyimpanan dan kunci enkripsi.",
+            "danger"
+        )
+        return redirect(url_for("main.index"))
+
+    log_event(
+        session["user_id"],
+        "FILES_ZIPPED_AND_ENCRYPTED",
+        f"{file_count} file berhasil dimasukkan ke ZIP terenkripsi "
+        f"untuk perangkat '{device['device_name']}'."
+    )
+    flash(
+        f"{file_count} file berhasil dibuat menjadi ZIP dan dienkripsi.",
+        "success"
+    )
+    return redirect(url_for("main.index"))
+
 
 # ==========================
 # REMOTE LOCKDOWN
