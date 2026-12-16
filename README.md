@@ -124,6 +124,9 @@ git checkout -b fitur/nama-fitur
 
 ## Catatan Keamanan
 
+- Proteksi aplikasi berlapis: batas ukuran request 32 MB dan hanya menerima POST form, pembatasan percobaan login/registrasi, perlindungan CSRF serta cookie sesi, dan header keamanan browser. Rate limit bawaan adalah 10 POST login/registrasi per IP setiap 5 menit; atur `AUTH_RATE_LIMIT` dan `AUTH_RATE_WINDOW_SECONDS` bila perlu.
+- Rate limit dalam memori berlaku per proses dan akan ter-reset saat aplikasi dimulai ulang. Di deployment multi-worker, pasang rate limit bersama di reverse proxy/WAF; jangan menganggap middleware aplikasi sebagai pengganti firewall jaringan.
+- Jika aplikasi berada di belakang reverse proxy, atur `TRUSTED_PROXY_COUNT` ke jumlah proxy tepercaya yang tepat agar rate limit memakai IP klien. Nilai default `0` mengabaikan header forwarded; jangan mengaktifkannya jika server dapat diakses langsung atau jumlah proxy belum diketahui.
 - Dari dashboard, pilih beberapa file pada perangkat lalu gunakan **Buat ZIP & Enkripsi**. Maksimal 20 file dengan ukuran total 30 MB akan dibuat sebagai arsip ZIP dan langsung dienkripsi menggunakan kunci device. Arsip `.zip.enc` disimpan di storage device dan akan kembali menjadi file `.zip` saat perangkat dipulihkan.
 - Password akun baru harus 12-128 karakter; username maksimal 64 karakter.
 - Gunakan `APP_ENV=production` pada hosting. Aplikasi akan menolak secret pendek atau cookie sesi yang tidak aman dan memakai Waitress tanpa debug.

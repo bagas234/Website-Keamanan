@@ -15,9 +15,9 @@ class SecurityConfigurationTests(unittest.TestCase):
         self.app = self.create_test_app(csrf_enabled=False)
         self.client = self.app.test_client()
 
-    def create_test_app(self, csrf_enabled):
+    def create_test_app(self, csrf_enabled, extra_config=None):
         root = Path(self.temp_dir.name)
-        return create_app({
+        config = {
             "TESTING": True,
             "SECRET_KEY": "test-secret-key-for-security-checks",
             "FILE_MASTER_KEY": Fernet.generate_key().decode("ascii"),
@@ -25,7 +25,10 @@ class SecurityConfigurationTests(unittest.TestCase):
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": False,
             "WTF_CSRF_ENABLED": csrf_enabled,
-        })
+        }
+        if extra_config:
+            config.update(extra_config)
+        return create_app(config)
 
     def test_security_headers_are_set(self):
         response = self.client.get("/login")
@@ -34,6 +37,37 @@ class SecurityConfigurationTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+
+    def test_firewall_rejects_non_form_post_content_types(self):
+        response = self.client.post(
+            "/login",
+            data='{"username":"test","password":"password"}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 415)
+
+    def test_authentication_attempts_are_rate_limited(self):
+        app = self.create_test_app(
+            csrf_enabled=False,
+            extra_config={"AUTH_RATE_LIMIT": 2},
+        )
+        client = app.test_client()
+
+        for _ in range(2):
+            response = client.post(
+                "/login",
+                data={"username": "missing-user", "password": "LongEnoughPassword1!"},
+            )
+            self.assertNotEqual(response.status_code, 429)
+
+        response = client.post(
+            "/login",
+            data={"username": "missing-user", "password": "LongEnoughPassword1!"},
+        )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertGreater(int(response.headers["Retry-After"]), 0)
 
     def test_registration_rejects_short_or_oversized_passwords(self):
         for password in ("Short123!", "A" * 129):

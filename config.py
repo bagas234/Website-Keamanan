@@ -14,6 +14,13 @@ def _env_bool(name, default):
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, str(default)))
+    except ValueError as error:
+        raise RuntimeError(f"{name} harus berupa bilangan bulat.") from error
+
+
 APP_ENV = os.environ.get("APP_ENV", "development").strip().lower()
 
 class Config:
@@ -29,6 +36,9 @@ class Config:
     )
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
     MAX_CONTENT_LENGTH = 32 * 1024 * 1024
+    AUTH_RATE_LIMIT = _env_int("AUTH_RATE_LIMIT", 10)
+    AUTH_RATE_WINDOW_SECONDS = _env_int("AUTH_RATE_WINDOW_SECONDS", 300)
+    TRUSTED_PROXY_COUNT = _env_int("TRUSTED_PROXY_COUNT", 0)
 
     DATABASE = os.path.join(BASE_DIR, "instance", "mock_lock.db")
 

@@ -1,10 +1,12 @@
 import os
 from flask import Flask
 from cryptography.fernet import Fernet
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from app.database.schema import init_db
 from flask_wtf.csrf import CSRFProtect
+from app.security.firewall import register_firewall
 
 csrf = CSRFProtect()
 
@@ -20,6 +22,15 @@ def create_app(test_config=None):
     # Izinkan konfigurasi khusus untuk testing/CI tanpa mengubah .env lokal.
     if test_config is not None:
         app.config.update(test_config)
+
+    trusted_proxy_count = app.config["TRUSTED_PROXY_COUNT"]
+    if trusted_proxy_count < 0:
+        raise RuntimeError("TRUSTED_PROXY_COUNT tidak boleh negatif.")
+    if trusted_proxy_count:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=trusted_proxy_count,
+        )
 
     # Membuat folder instance jika belum tersedia
     os.makedirs(app.instance_path, exist_ok=True)
@@ -48,6 +59,7 @@ def create_app(test_config=None):
         raise RuntimeError("FILE_MASTER_KEY tidak valid.") from error
 
     csrf.init_app(app)
+    register_firewall(app)
 
     # Registrasi Blueprint
     from app.routes.main import main_bp
