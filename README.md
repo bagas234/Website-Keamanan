@@ -124,6 +124,7 @@ git checkout -b fitur/nama-fitur
 
 ## Catatan Keamanan
 
+- Akses aplikasi dibatasi ke IP `192.168.0.153` secara default dan koneksi loopback (`127.0.0.1`/`::1`) untuk akses lokal. Atur `MOCK_LOCK_ALLOWED_IP` di `.env` jika IP Wi-Fi berubah. Jika memakai reverse proxy, konfigurasikan `TRUSTED_PROXY_COUNT` dengan benar agar aplikasi memeriksa IP klien asli; jangan percaya header forwarded dari proxy yang tidak tepercaya.
 - Proteksi aplikasi berlapis: batas ukuran request 32 MB dan hanya menerima POST form, pembatasan percobaan login/registrasi, perlindungan CSRF serta cookie sesi, dan header keamanan browser. Rate limit bawaan adalah 10 POST login/registrasi per IP setiap 5 menit; atur `AUTH_RATE_LIMIT` dan `AUTH_RATE_WINDOW_SECONDS` bila perlu.
 - Rate limit dalam memori berlaku per proses dan akan ter-reset saat aplikasi dimulai ulang. Di deployment multi-worker, pasang rate limit bersama di reverse proxy/WAF; jangan menganggap middleware aplikasi sebagai pengganti firewall jaringan.
 - Jika aplikasi berada di belakang reverse proxy, atur `TRUSTED_PROXY_COUNT` ke jumlah proxy tepercaya yang tepat agar rate limit memakai IP klien. Nilai default `0` mengabaikan header forwarded; jangan mengaktifkannya jika server dapat diakses langsung atau jumlah proxy belum diketahui.

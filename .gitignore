@@ -11,3 +11,6 @@ command.txt
 !/instance/device_storage/.gitkeep
 *.log
 .pytest_cache/
+.env
+gitleaks-report.json
+.env

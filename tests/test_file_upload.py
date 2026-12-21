@@ -27,6 +27,7 @@ class EncryptedZipUploadTests(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DEVICE_STORAGE": str(self.device_storage),
             "SESSION_COOKIE_SECURE": False,
+            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
             "WTF_CSRF_ENABLED": False,
         })
         self.client = self.app.test_client()

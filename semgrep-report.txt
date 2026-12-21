@@ -1,0 +1,107 @@
+                    
+                    
+┌──────────────────┐
+│ 10 Code Findings │
+└──────────────────┘
+                                        
+  [36m[22m[24m  app/routes/devices.py[0m
+   ❯❯❱ [1mpython.flask.file.tainted-path-traversal-stdlib-flask.tainted-path-traversal-stdlib-flask[0m
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          The application builds a file path from potentially untrusted data, which can lead to a path        
+          traversal vulnerability. An attacker can manipulate the path which the application uses to access   
+          files. If the application does not validate user input and sanitize file paths, sensitive files such
+          as configuration or user data can be accessed, potentially creating or overwriting files. In Flask  
+          apps, consider using the Werkzeug util `werkzeug.utils.secure_filename()` to sanitize paths and     
+          filenames.                                                                                          
+          Details: https://sg.run/6J4gW                                                                       
+                                                                                                              
+          136┆ documents_dir / "image_test.jpg"
+            ⋮┆----------------------------------------
+          146┆ shutil.rmtree(device_dir, ignore_errors=True)
+                                      
+  [36m[22m[24m  templates/base.html[0m
+    ❯❱ [1mpython.django.security.django-no-csrf-token.django-no-csrf-token[0m
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+           28┆ <form method="post"
+           29┆       action="{{ url_for('auth.logout') }}">
+           30┆
+           31┆   <input
+           32┆     type="hidden"
+           33┆     name="csrf_token"
+           34┆     value="{{ csrf_token() }}"
+           35┆   >
+           36┆
+           37┆   <button class="btn btn-outline" type="submit">
+             [hid 4 additional lines, adjust with --max-lines-per-finding] 
+                                           
+  [36m[22m[24m  templates/dashboard.html[0m
+    ❯❱ [1mpython.django.security.django-no-csrf-token.django-no-csrf-token[0m
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+           82┆ <form class="zip-upload-form" method="post" enctype="multipart/form-data"
+           83┆       action="{{ url_for('devices.encrypt_uploaded_zip', device_id=d.id) }}">
+           84┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+           85┆   <label for="files-{{ d.id }}">File untuk ZIP terenkripsi</label>
+           86┆   <input id="files-{{ d.id }}" type="file" name="files" multiple required>
+           87┆   <p class="note">Pilih hingga 20 file, maksimal 30 MB total. ZIP akan langsung dienkripsi;
+               pemulihan perangkat akan mendekripsinya.</p>                                               
+           88┆   <button class="btn btn-primary" type="submit">Buat ZIP &amp; Enkripsi</button>
+           89┆ </form>
+            ⋮┆----------------------------------------
+           92┆ <form method="post" action="{{ url_for('devices.lock_device', device_id=d.id) }}">
+           93┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+           94┆   <button class="btn btn-danger" type="submit">Remote Lockdown</button>
+           95┆ </form>
+            ⋮┆----------------------------------------
+           97┆ <form method="post" action="{{ url_for('devices.recover_device', device_id=d.id) }}">
+           98┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+           99┆   <button class="btn btn-success" type="submit">Unlock / Recovery</button>
+          100┆ </form>
+            ⋮┆----------------------------------------
+          102┆ <form class="location-form" method="post" action="{{ url_for('devices.update_location',
+               device_id=d.id) }}">                                                                   
+          103┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          104┆   <input name="location" placeholder="Ubah lokasi simulasi" required>
+          105┆   <button class="btn btn-outline" type="submit">Update lokasi</button>
+          106┆ </form>
+            ⋮┆----------------------------------------
+          107┆ <form method="post" action="{{ url_for('devices.delete_device', device_id=d.id) }}" data-
+               confirm="Hapus perangkat ini?">                                                          
+          108┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          109┆   <button class="btn btn-outline" type="submit">Hapus</button>
+          110┆ </form>
+                                       
+  [36m[22m[24m  templates/login.html[0m
+    ❯❱ [1mpython.django.security.django-no-csrf-token.django-no-csrf-token[0m
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+            6┆ <form method="post">
+            7┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            8┆   <label>Username</label><input name="username" required maxlength="64"
+               autocomplete="username">                                               
+            9┆   <label>Password</label><input type="password" name="password" required maxlength="128"
+               autocomplete="current-password">                                                        
+           10┆   <button class="btn btn-primary full" type="submit">Login</button>
+           11┆ </form>
+                                          
+  [36m[22m[24m  templates/register.html[0m
+    ❯❱ [1mpython.django.security.django-no-csrf-token.django-no-csrf-token[0m
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+            6┆ <form method="post">
+            7┆   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            8┆   <label>Username</label><input name="username" required minlength="3" maxlength="64"
+               autocomplete="username">                                                             
+            9┆   <label>Password (12-128 karakter)</label><input type="password" name="password" required
+               minlength="12" maxlength="128" autocomplete="new-password">                               
+           10┆   <button class="btn btn-primary full" type="submit">Daftar</button>
+           11┆ </form>
