@@ -3,7 +3,7 @@ env:
   - excludePaths: []
     name: baseline
     urls:
-    - http://127.0.0.1:5000
+    - https://127.0.0.1:5000
   parameters:
     failOnError: true
     progressToStdout: false
@@ -14,7 +14,7 @@ jobs:
   type: passiveScan-config
 - parameters:
     maxDuration: 1
-    url: http://127.0.0.1:5000
+    url: https://127.0.0.1:5000
   type: spider
 - parameters:
     maxDuration: 0
@@ -27,7 +27,7 @@ jobs:
 - parameters:
     reportDescription: ''
     reportDir: /zap/wrk/
-    reportFile: zap-report.html
+    reportFile: zap-report-localhost.html
     reportTitle: ZAP Scanning Report
     template: traditional-html
   type: report
