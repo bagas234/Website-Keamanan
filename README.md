@@ -140,3 +140,64 @@ git checkout -b fitur/nama-fitur
 - Isi folder `instance/device storage/` merupakan data simulasi lokal dan tidak dibagikan melalui Git.
 - Jangan melakukan force push ke branch `main`.
 
+## Laporan Hasil Pemindaian Keamanan (DevSecOps)
+
+Ringkasan hasil audit keamanan otomatis untuk proyek **Mock Lock System** menggunakan **Semgrep** (SAST), **Trivy** (SCA, Misconfig & Container Image), dan **OWASP ZAP** (DAST).
+
+### Ringkasan Eksekutif
+
+| Tool | Jenis Scan | Target | Total Temuan | Keterangan |
+| :--- | :--- | :--- | :---: | :--- |
+| **Semgrep** | SAST | Source Code & Konfigurasi (43 file) | 1 WARNING | `infra/proxy/default.conf` (`$http_host` / `$host` spoofing) |
+| **Trivy FS** | SCA & Misconfig | `requirements.txt`, `Dockerfile`, `infra/proxy/Dockerfile` | 0 | Bersih (0 Vulnerability, 0 Misconfiguration) |
+| **Trivy Image** | Container Scan | `website-keamanan-app:latest` (alpine 3.21.3) | 78 | **3 CRITICAL**, **75 HIGH** (fixed available) |
+| **Trivy Image** | Container Scan | `website-keamanan-proxy:latest` (alpine 3.21.3) | 78 | **3 CRITICAL**, **75 HIGH** (fixed available) |
+| **OWASP ZAP** | DAST (Baseline) | `https://127.0.0.1:5000` | - | Konfigurasi `zap.yaml` selesai (laporan: `zap-report-localhost.html`) |
+
+---
+
+### 1. Detail Temuan Semgrep (`semgrep-report.json`)
+
+* **Versi Semgrep:** `1.189.0`
+* **Jumlah file dipindai:** 43 file
+
+| File | Baris | Severity | Rule ID | Deskripsi |
+| :--- | :---: | :---: | :--- | :--- |
+| `infra/proxy/default.conf` | 33 | `WARNING` | `generic.nginx.security.request-host-used.request-host-used` | Variabel `$http_host` dan `$host` berpotensi dimanipulasi (Host header spoofing / CWE-290). Gunakan allowlist atau nilai host eksplisit. |
+
+---
+
+### 2. Detail Temuan Trivy Filesystem (`trivy-full-report.txt`)
+
+| Target | Tipe | Vulnerabilities | Secrets | Misconfigurations |
+| :--- | :--- | :---: | :---: | :---: |
+| `requirements.txt` | `pip` | 0 | - | - |
+| `Dockerfile` | `dockerfile` | - | - | 0 |
+| `infra/proxy/Dockerfile` | `dockerfile` | - | - | 0 |
+
+---
+
+### 3. Ringkasan Trivy Container Image (`app` & `proxy`)
+
+Kedua image berbasis **`alpine 3.21.3`** (`website-keamanan-app:latest` dan `website-keamanan-proxy:latest`) masing-masing memiliki **78 temuan (3 CRITICAL, 75 HIGH)** yang sudah memiliki versi perbaikan (*fixed*).
+
+**Daftar Temuan Kritis (`CRITICAL`):**
+
+| Library | CVE ID | Severity | Versi Terpasang | Versi Perbaikan | Judul |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| `brotli-libs` | `CVE-2026-111497` | `CRITICAL` | `1.1.0-r2` | `1.1.1-r0` | Out-of-Bounds Write in Google Brotli Decoder |
+| `libcrypto3` | `CVE-2026-31789` | `CRITICAL` | `3.3.3-r0` | `3.3.7-r0` | OpenSSL: Heap buffer overflow on 32-bit systems from large X.509 certificate |
+| `libssl3` | `CVE-2026-31789` | `CRITICAL` | `3.3.3-r0` | `3.3.7-r0` | OpenSSL: Heap buffer overflow on 32-bit systems from large X.509 certificate |
+
+> *Rekomendasi:* Perbarui *base image* Alpine dan paket sistem (`apk upgrade`) di `Dockerfile` dan `infra/proxy/Dockerfile`, lalu *build* ulang kedua image.
+
+---
+
+### 4. Konfigurasi OWASP ZAP (`zap.yaml`)
+
+| Parameter | Nilai |
+| :--- | :--- |
+| **Context** | `baseline` |
+| **Target URL** | `https://127.0.0.1:5000` |
+| **Jobs** | `passiveScan-config`, `spider`, `passiveScan-wait`, `outputSummary`, `report` |
+| **File Laporan** | `zap-report-localhost.html` |
