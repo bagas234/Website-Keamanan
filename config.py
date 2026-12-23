@@ -1,10 +1,17 @@
 import os
+import tempfile
 from datetime import timedelta
 from dotenv import load_dotenv
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+
+def _get_instance_dir():
+    if os.environ.get("VERCEL") == "1":
+        return os.path.join(tempfile.gettempdir(), "mock-lock-system")
+    return os.path.join(BASE_DIR, "instance")
 
 
 def _env_bool(name, default):
@@ -43,8 +50,7 @@ class Config:
     AUTH_RATE_WINDOW_SECONDS = _env_int("AUTH_RATE_WINDOW_SECONDS", 300)
     TRUSTED_PROXY_COUNT = _env_int("TRUSTED_PROXY_COUNT", 0)
 
-    DATABASE = os.path.join(BASE_DIR, "instance", "mock_lock.db")
+    INSTANCE_DIR = _get_instance_dir()
+    DATABASE = os.path.join(INSTANCE_DIR, "mock_lock.db")
 
-    DEVICE_STORAGE = os.path.join(
-        BASE_DIR, "instance", "device_storage"
-    )
+    DEVICE_STORAGE = os.path.join(INSTANCE_DIR, "device_storage")

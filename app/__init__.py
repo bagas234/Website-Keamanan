@@ -14,6 +14,7 @@ csrf = CSRFProtect()
 def create_app(test_config=None):
     app = Flask(
         __name__,
+        instance_path=Config.INSTANCE_DIR,
         instance_relative_config=True,
         template_folder="../templates",
         static_folder="../static"

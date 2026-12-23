@@ -1,11 +1,14 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 
 from app import create_app
 from app.services.file_protection import _resolve_within
+from config import _get_instance_dir
 
 
 class SecurityConfigurationTests(unittest.TestCase):
@@ -29,6 +32,16 @@ class SecurityConfigurationTests(unittest.TestCase):
         if extra_config:
             config.update(extra_config)
         return create_app(config)
+
+    def test_vercel_instance_directory_uses_temporary_storage(self):
+        with patch.dict(os.environ, {"VERCEL": "1"}):
+            with patch("config.tempfile.gettempdir", return_value=self.temp_dir.name):
+                instance_dir = _get_instance_dir()
+
+        self.assertEqual(
+            instance_dir,
+            str(Path(self.temp_dir.name) / "mock-lock-system"),
+        )
 
     def test_security_headers_are_set(self):
         response = self.client.get("/login")

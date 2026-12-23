@@ -109,16 +109,19 @@ dependensi runtime tercantum di `requirements.txt`. Untuk menerbitkan aplikasi:
 4. Deploy project. Untuk perubahan selanjutnya, integrasi Git Vercel akan
    membuat deployment dari branch produksi yang dipilih.
 
+Pastikan system environment variables aktif di pengaturan project Vercel agar
+`VERCEL=1` tersedia. Di Vercel, SQLite dan file simulasi menggunakan `/tmp`
+karena filesystem deployment tidak dapat ditulis.
+
 GitHub Pages tidak dapat menjalankan Flask atau `run.py`. Jika Pages sebelumnya
 diaktifkan untuk repository ini, nonaktifkan melalui **GitHub → Settings →
 Pages → Build and deployment → Source: None**; URL Pages lama bukan URL aplikasi.
 
-Konfigurasi entrypoint ini tidak menggantikan penyimpanan persisten. Aplikasi
-saat ini menyimpan SQLite dan file perangkat di disk lokal, sedangkan disk
-Vercel Functions tidak cocok untuk penyimpanan permanen. Login dan registrasi
-publik dilindungi rate limit dalam memori per proses; untuk deployment publik,
-gunakan rate limit bersama di reverse proxy/WAF. Siapkan database dan
-penyimpanan file terkelola sebelum dipakai sungguhan.
+Penyimpanan `/tmp` bersifat sementara dan tidak dibagikan antarfungsi. Data akun,
+perangkat, dan file simulasi dapat hilang saat Function dimulai ulang; gunakan
+database dan penyimpanan file terkelola sebelum aplikasi dipakai sungguh-sungguh.
+Login dan registrasi publik dilindungi rate limit dalam memori per proses; untuk
+deployment publik, gunakan rate limit bersama di reverse proxy/WAF.
 
 ## Struktur Project
 
