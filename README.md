@@ -95,8 +95,9 @@ akses HTTP lokal bukan pengganti konfigurasi tersebut.
 
 ### Deploy Flask ke Vercel
 
-`pyproject.toml` mengarahkan Vercel ke aplikasi WSGI `app` di `run.py`.
-Hubungkan repository ke Vercel, lalu atur environment variables untuk
+`vercel.json` mengarahkan seluruh request ke aplikasi Flask di `run.py`;
+dependensi dibaca dari `requirements.txt` di folder utama. Hubungkan
+repository ke Vercel, lalu atur environment variables untuk
 `APP_ENV=production`, `SECRET_KEY` (minimal 32 karakter), dan
 `FILE_MASTER_KEY`. Untuk login Google, isi juga ketiga variabel OAuth di atas
 dan daftarkan callback menggunakan domain HTTPS Vercel.
