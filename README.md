@@ -95,13 +95,23 @@ konfigurasi tersebut.
 
 ### Deploy Flask ke Vercel
 
-`pyproject.toml` mengarahkan Vercel ke aplikasi WSGI `app` di `run.py`.
-Dependensi runtime juga dicantumkan di `requirements.txt` pada folder utama,
-termasuk Flask, Authlib, dan Requests untuk login Google. Hubungkan repository
-ke Vercel, lalu atur environment variables untuk
-`APP_ENV=production`, `SECRET_KEY` (minimal 32 karakter), dan
-`FILE_MASTER_KEY`. Untuk login Google, isi juga ketiga variabel OAuth di atas
-dan daftarkan callback menggunakan domain HTTPS Vercel.
+`pyproject.toml` mengarahkan Vercel ke aplikasi WSGI `app` di `run.py`, dan
+dependensi runtime tercantum di `requirements.txt`. Untuk menerbitkan aplikasi:
+
+1. Import repository ini melalui **Vercel → Add New → Project**.
+2. Gunakan root repository sebagai **Root Directory**. Biarkan Vercel mendeteksi
+   Flask; jangan pilih deployment static/GitHub Pages.
+3. Tambahkan environment variables `APP_ENV=production`, `SECRET_KEY` (minimal
+   32 karakter), dan `FILE_MASTER_KEY`. Buat kedua key secara lokal dan jangan
+   masukkan nilainya ke repository. Login Google bersifat opsional; jika
+   digunakan, isi ketiga variabel OAuth dan daftarkan
+   `https://DOMAIN-VERCEL/google/callback` sebagai callback.
+4. Deploy project. Untuk perubahan selanjutnya, integrasi Git Vercel akan
+   membuat deployment dari branch produksi yang dipilih.
+
+GitHub Pages tidak dapat menjalankan Flask atau `run.py`. Jika Pages sebelumnya
+diaktifkan untuk repository ini, nonaktifkan melalui **GitHub → Settings →
+Pages → Build and deployment → Source: None**; URL Pages lama bukan URL aplikasi.
 
 Konfigurasi entrypoint ini tidak menggantikan penyimpanan persisten. Aplikasi
 saat ini menyimpan SQLite dan file perangkat di disk lokal, sedangkan disk
