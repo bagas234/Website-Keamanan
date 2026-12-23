@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,7 +50,7 @@ class SecurityConfigurationTests(unittest.TestCase):
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
-        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
 
     def test_application_accepts_requests_from_any_client_ip(self):
         for client_ip in ("192.168.0.154", "203.0.113.45", "invalid-ip"):
@@ -166,6 +167,42 @@ class SecurityConfigurationTests(unittest.TestCase):
 
 
 class CsrfProtectionTests(unittest.TestCase):
+    def test_https_registration_with_same_origin_referer_passes_csrf(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            app = create_app({
+                "APP_ENV": "development",
+                "TESTING": True,
+                "SECRET_KEY": "test-secret-key-for-security-checks",
+                "FILE_MASTER_KEY": Fernet.generate_key().decode("ascii"),
+                "DATABASE": str(root / "test.db"),
+                "DEVICE_STORAGE": str(root / "device_storage"),
+                "SESSION_COOKIE_SECURE": False,
+            })
+            client = app.test_client()
+            page = client.get(
+                "/register",
+                base_url="https://mock-lock.test",
+            )
+            token = re.search(
+                r'name="csrf_token" value="([^"]+)"',
+                page.get_data(as_text=True),
+            )
+            self.assertIsNotNone(token)
+
+            response = client.post(
+                "/register",
+                base_url="https://mock-lock.test",
+                headers={"Referer": "https://mock-lock.test/register"},
+                data={
+                    "username": "new-user",
+                    "password": "LongEnoughPassword1!",
+                    "csrf_token": token.group(1),
+                },
+            )
+
+            self.assertEqual(response.status_code, 302)
+
     def test_post_without_csrf_token_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
