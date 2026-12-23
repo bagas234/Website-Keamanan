@@ -87,11 +87,11 @@ hosting. Jangan simpan client secret di repository. Akun Google baru hanya
 dibuat jika emailnya terverifikasi; akun lokal tidak otomatis digabung.
 
 Tampilan aplikasi responsif untuk ponsel. Untuk akses melalui Wi-Fi lokal,
-atur `HOST=0.0.0.0` dan `MOCK_LOCK_ALLOWED_IP` ke alamat IP ponsel, kemudian
-buka `http://IP-KOMPUTER:5000` dari ponsel pada jaringan yang sama. Izinkan port
-tersebut hanya di jaringan privat. Login Google dari ponsel membutuhkan domain
-HTTPS yang dapat dijangkau publik dan callback yang terdaftar di Google Cloud;
-akses HTTP lokal bukan pengganti konfigurasi tersebut.
+atur `HOST=0.0.0.0`, kemudian buka `http://IP-KOMPUTER:5000` dari ponsel pada
+jaringan yang sama. Izinkan port tersebut hanya di jaringan privat. Login
+Google dari ponsel membutuhkan domain HTTPS yang dapat dijangkau publik dan
+callback yang terdaftar di Google Cloud; akses HTTP lokal bukan pengganti
+konfigurasi tersebut.
 
 ### Deploy Flask ke Vercel
 
@@ -105,11 +105,10 @@ dan daftarkan callback menggunakan domain HTTPS Vercel.
 
 Konfigurasi entrypoint ini tidak menggantikan penyimpanan persisten. Aplikasi
 saat ini menyimpan SQLite dan file perangkat di disk lokal, sedangkan disk
-Vercel Functions tidak cocok untuk penyimpanan permanen. Firewall aplikasi
-juga secara default hanya mengizinkan satu IP. Sebelum dipakai sungguhan,
-siapkan database dan penyimpanan file terkelola serta kebijakan akses yang
-sesuai; jangan membuka akses publik dengan menonaktifkan proteksi tanpa
-pengganti.
+Vercel Functions tidak cocok untuk penyimpanan permanen. Login dan registrasi
+publik dilindungi rate limit dalam memori per proses; untuk deployment publik,
+gunakan rate limit bersama di reverse proxy/WAF. Siapkan database dan
+penyimpanan file terkelola sebelum dipakai sungguhan.
 
 ## Struktur Project
 
@@ -158,7 +157,7 @@ git checkout -b fitur/nama-fitur
 
 ## Catatan Keamanan
 
-- Akses aplikasi dibatasi ke IP `192.168.0.153` secara default dan koneksi loopback (`127.0.0.1`/`::1`) untuk akses lokal. Atur `MOCK_LOCK_ALLOWED_IP` di `.env` jika IP Wi-Fi berubah. Jika memakai reverse proxy, konfigurasikan `TRUSTED_PROXY_COUNT` dengan benar agar aplikasi memeriksa IP klien asli; jangan percaya header forwarded dari proxy yang tidak tepercaya.
+- Akses aplikasi tidak dibatasi berdasarkan IP. Login dan registrasi tetap dilindungi rate limit; dashboard memerlukan login. Jika memakai reverse proxy, konfigurasikan `TRUSTED_PROXY_COUNT` dengan benar agar rate limit memakai IP klien asli; jangan percaya header forwarded dari proxy yang tidak tepercaya.
 - Proteksi aplikasi berlapis: batas ukuran request 32 MB dan hanya menerima POST form, pembatasan percobaan login/registrasi, perlindungan CSRF serta cookie sesi, dan header keamanan browser. Rate limit bawaan adalah 10 POST login/registrasi per IP setiap 5 menit; atur `AUTH_RATE_LIMIT` dan `AUTH_RATE_WINDOW_SECONDS` bila perlu.
 - Rate limit dalam memori berlaku per proses dan akan ter-reset saat aplikasi dimulai ulang. Di deployment multi-worker, pasang rate limit bersama di reverse proxy/WAF; jangan menganggap middleware aplikasi sebagai pengganti firewall jaringan.
 - Jika aplikasi berada di belakang reverse proxy, atur `TRUSTED_PROXY_COUNT` ke jumlah proxy tepercaya yang tepat agar rate limit memakai IP klien. Nilai default `0` mengabaikan header forwarded; jangan mengaktifkannya jika server dapat diakses langsung atau jumlah proxy belum diketahui.

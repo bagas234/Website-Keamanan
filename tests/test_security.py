@@ -24,7 +24,6 @@ class SecurityConfigurationTests(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": False,
-            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
             "WTF_CSRF_ENABLED": csrf_enabled,
         }
         if extra_config:
@@ -39,32 +38,15 @@ class SecurityConfigurationTests(unittest.TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
 
-    def test_application_is_restricted_to_configured_client_ip(self):
-        app = self.create_test_app(
-            csrf_enabled=False,
-            extra_config={"MOCK_LOCK_ALLOWED_IP": "192.168.0.153"},
-        )
-        client = app.test_client()
+    def test_application_accepts_requests_from_any_client_ip(self):
+        for client_ip in ("192.168.0.154", "203.0.113.45", "invalid-ip"):
+            with self.subTest(client_ip=client_ip):
+                response = self.client.get(
+                    "/login",
+                    environ_base={"REMOTE_ADDR": client_ip},
+                )
 
-        allowed_response = client.get(
-            "/login",
-            environ_base={"REMOTE_ADDR": "192.168.0.153"},
-        )
-        loopback_response = client.get(
-            "/login",
-            environ_base={"REMOTE_ADDR": "127.0.0.1"},
-        )
-        blocked_response = client.get(
-            "/login",
-            environ_base={
-                "REMOTE_ADDR": "192.168.0.154",
-                "HTTP_X_FORWARDED_FOR": "192.168.0.153",
-            },
-        )
-
-        self.assertEqual(allowed_response.status_code, 200)
-        self.assertEqual(loopback_response.status_code, 200)
-        self.assertEqual(blocked_response.status_code, 403)
+                self.assertEqual(response.status_code, 200)
 
     def test_firewall_rejects_non_form_post_content_types(self):
         response = self.client.post(
@@ -142,7 +124,6 @@ class SecurityConfigurationTests(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": True,
-            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
         })
 
         response = app.test_client().post(
@@ -181,7 +162,6 @@ class CsrfProtectionTests(unittest.TestCase):
                 "FILE_MASTER_KEY": Fernet.generate_key().decode("ascii"),
                 "DATABASE": str(root / "test.db"),
                 "DEVICE_STORAGE": str(root / "device_storage"),
-                "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
             })
 
             response = app.test_client().post(

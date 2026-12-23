@@ -23,7 +23,6 @@ class GoogleAuthenticationTests(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": False,
-            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
             "WTF_CSRF_ENABLED": False,
             "GOOGLE_CLIENT_ID": "test-client-id",
             "GOOGLE_CLIENT_SECRET": "test-client-secret",
@@ -105,7 +104,6 @@ class GoogleAuthenticationTests(unittest.TestCase):
                 "DATABASE": str(root / "test.db"),
                 "DEVICE_STORAGE": str(root / "device_storage"),
                 "SESSION_COOKIE_SECURE": False,
-                "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
                 "GOOGLE_CLIENT_ID": "test-client-id",
                 "GOOGLE_CLIENT_SECRET": "",
                 "GOOGLE_REDIRECT_URI": "",
@@ -140,7 +138,6 @@ class GoogleAuthenticationTests(unittest.TestCase):
             "DATABASE": str(database),
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": False,
-            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
         })
         with migrated_app.app_context():
             with get_db() as db:
@@ -166,7 +163,6 @@ class GoogleAuthenticationTests(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DEVICE_STORAGE": str(root / "device_storage"),
             "SESSION_COOKIE_SECURE": False,
-            "MOCK_LOCK_ALLOWED_IP": "127.0.0.1",
         })
 
         response = app.test_client().get("/register")

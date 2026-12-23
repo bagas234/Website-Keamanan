@@ -42,10 +42,6 @@ class Config:
     AUTH_RATE_LIMIT = _env_int("AUTH_RATE_LIMIT", 10)
     AUTH_RATE_WINDOW_SECONDS = _env_int("AUTH_RATE_WINDOW_SECONDS", 300)
     TRUSTED_PROXY_COUNT = _env_int("TRUSTED_PROXY_COUNT", 0)
-    MOCK_LOCK_ALLOWED_IP = os.environ.get(
-        "MOCK_LOCK_ALLOWED_IP",
-        "192.168.0.153"
-    ).strip()
 
     DATABASE = os.path.join(BASE_DIR, "instance", "mock_lock.db")
 

@@ -1,5 +1,4 @@
 from collections import defaultdict, deque
-from ipaddress import ip_address
 from math import ceil
 from threading import Lock
 from time import monotonic
@@ -8,13 +7,6 @@ from flask import abort, make_response, request
 
 
 def register_firewall(app):
-    try:
-        allowed_ip = ip_address(app.config["MOCK_LOCK_ALLOWED_IP"])
-    except (ValueError, TypeError) as error:
-        raise RuntimeError(
-            "MOCK_LOCK_ALLOWED_IP harus berupa alamat IP yang valid."
-        ) from error
-
     limit = app.config["AUTH_RATE_LIMIT"]
     window = app.config["AUTH_RATE_WINDOW_SECONDS"]
     if limit < 1 or window < 1:
@@ -28,14 +20,6 @@ def register_firewall(app):
 
     @app.before_request
     def enforce_firewall():
-        try:
-            client_ip = ip_address(request.remote_addr)
-        except (ValueError, TypeError):
-            abort(403)
-
-        if client_ip != allowed_ip and not client_ip.is_loopback:
-            abort(403)
-
         if (
             request.method == "POST"
             and request.content_length
