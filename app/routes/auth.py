@@ -161,7 +161,7 @@ def login():
                 "Percobaan login gagal."
             )
 
-    return render_template("login.html")
+    return render_template("index.html")
 
 
 @auth_bp.route("/google")
