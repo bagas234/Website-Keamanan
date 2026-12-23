@@ -77,6 +77,17 @@ python run.py
 
 Buka aplikasi melalui browser sesuai alamat lokal yang ditampilkan oleh Flask.
 
+### Deploy Landing Page ke GitHub Pages
+
+Workflow `.github/workflows/pages.yml` menerbitkan `index.html` sebagai landing
+page statis saat ada push ke branch `main` atau dijalankan secara manual dari
+tab **Actions**. Di repository GitHub, buka **Settings > Pages** dan pilih
+**GitHub Actions** sebagai deployment source.
+
+GitHub Pages hanya menjalankan landing page statis tersebut; aplikasi Flask
+tetap memerlukan hosting backend tersendiri. Workflow Pages hanya mengunggah
+`index.html`, bukan kode aplikasi atau file konfigurasi repository.
+
 ## Struktur Project
 
 ```text
