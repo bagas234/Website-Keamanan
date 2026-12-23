@@ -1,14 +1,25 @@
 
-{% extends "base.html" %}{% block title %}Login · Mock Lock{% endblock %}
+{% extends "base.html" %}{% block title %}Masuk · Mock Lock System{% endblock %}
 {% block content %}
 <section class="auth-card">
-  <h1>Login</h1><p class="muted">Masuk ke dashboard keamanan perangkat.</p>
+  <div class="auth-kicker"><span class="status-dot"></span> Akses aman</div>
+  <h1>Selamat datang</h1>
+  <p class="muted">Masuk untuk mengelola dan memantau perangkatmu.</p>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Username</label><input name="username" required maxlength="64" autocomplete="username">
-    <label>Password</label><input type="password" name="password" required maxlength="128" autocomplete="current-password">
-    <button class="btn btn-primary full" type="submit">Login</button>
+    <label for="username">Username</label>
+    <input id="username" name="username" required maxlength="64" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" required maxlength="128" autocomplete="current-password">
+    <button class="btn btn-primary full" type="submit">Masuk ke akun</button>
   </form>
-  <p class="muted center">Belum punya akun? <a href="{{ url_for('auth.register') }}">Daftar</a></p>
+  {% if google_login_enabled %}
+  <div class="auth-divider"><span>atau lanjutkan dengan</span></div>
+  <a class="btn btn-google full" href="{{ url_for('auth.google_login') }}">
+    <span class="google-mark" aria-hidden="true">G</span>
+    Lanjutkan dengan Google
+  </a>
+  {% endif %}
+  <p class="muted center auth-switch">Belum punya akun? <a href="{{ url_for('auth.register') }}">Daftar sekarang</a></p>
 </section>
 {% endblock %}

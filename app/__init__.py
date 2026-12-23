@@ -5,6 +5,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from app.database.schema import init_db
+from app.extensions import oauth
 from flask_wtf.csrf import CSRFProtect
 from app.security.firewall import register_firewall
 
@@ -22,6 +23,29 @@ def create_app(test_config=None):
     # Izinkan konfigurasi khusus untuk testing/CI tanpa mengubah .env lokal.
     if test_config is not None:
         app.config.update(test_config)
+
+    google_settings = (
+        app.config["GOOGLE_CLIENT_ID"],
+        app.config["GOOGLE_CLIENT_SECRET"],
+        app.config["GOOGLE_REDIRECT_URI"],
+    )
+    if any(google_settings) and not all(google_settings):
+        raise RuntimeError(
+            "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan "
+            "GOOGLE_REDIRECT_URI harus dikonfigurasi bersama."
+        )
+    app.config["GOOGLE_LOGIN_ENABLED"] = all(google_settings)
+    oauth.init_app(app)
+    if app.config["GOOGLE_LOGIN_ENABLED"]:
+        oauth.register(
+            name="google",
+            client_id=app.config["GOOGLE_CLIENT_ID"],
+            client_secret=app.config["GOOGLE_CLIENT_SECRET"],
+            server_metadata_url=(
+                "https://accounts.google.com/.well-known/openid-configuration"
+            ),
+            client_kwargs={"scope": "openid email profile"},
+        )
 
     trusted_proxy_count = app.config["TRUSTED_PROXY_COUNT"]
     if trusted_proxy_count < 0:
@@ -75,7 +99,8 @@ def create_app(test_config=None):
     def inject_user():
         from flask import session
         return {
-            "current_username": session.get("username")
+            "current_username": session.get("username"),
+            "google_login_enabled": app.config["GOOGLE_LOGIN_ENABLED"],
         }
 
     @app.after_request

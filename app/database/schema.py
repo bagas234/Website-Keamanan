@@ -9,6 +9,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
+            google_sub TEXT,
             created_at TEXT NOT NULL
         );
 
@@ -45,6 +46,21 @@ def init_db():
             FOREIGN KEY(device_id)
                 REFERENCES devices(id) ON DELETE CASCADE
         );
+        """)
+
+        user_columns = [
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(users)"
+            ).fetchall()
+        ]
+
+        if "google_sub" not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN google_sub TEXT")
+
+        db.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique
+            ON users(google_sub)
         """)
 
         # Migrasi database lama

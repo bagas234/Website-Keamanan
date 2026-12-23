@@ -16,7 +16,8 @@
   <nav class="nav">
 
     <a class="brand" href="{{ url_for('main.index') }}">
-      🛡 Mock Lock System
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span>Mock Lock <span class="brand-light">System</span></span>
     </a>
 
     {% if session.get('user_id') %}

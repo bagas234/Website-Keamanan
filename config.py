@@ -27,6 +27,9 @@ class Config:
     APP_ENV = APP_ENV
     SECRET_KEY = os.environ.get("SECRET_KEY")
     FILE_MASTER_KEY = os.environ.get("FILE_MASTER_KEY")
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "").strip()
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

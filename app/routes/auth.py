@@ -1,8 +1,13 @@
+import hashlib
+import re
+import secrets
 import sqlite3
+from collections.abc import Mapping
 from datetime import datetime
 
 from flask import (
     Blueprint,
+    current_app,
     render_template,
     request,
     redirect,
@@ -15,8 +20,10 @@ from werkzeug.security import (
     generate_password_hash,
     check_password_hash
 )
+from authlib.integrations.base_client.errors import OAuthError
 
 from app.database.connection import get_db
+from app.extensions import oauth
 from app.security.decorators import login_required
 from app.services.audit import log_event
 
@@ -28,6 +35,21 @@ MAX_USERNAME_LENGTH = 64
 DUMMY_PASSWORD_HASH = generate_password_hash(
     "mock-lock-invalid-login-dummy-password"
 )
+
+
+def _start_session(user):
+    session.clear()
+    session["user_id"] = user["id"]
+    session["username"] = user["username"]
+    session.permanent = True
+
+
+def _google_username(email, google_sub):
+    local_part = email.partition("@")[0]
+    prefix = re.sub(r"[^a-zA-Z0-9_.-]+", "-", local_part)
+    prefix = prefix.strip("._-").lower() or "google-user"
+    suffix = hashlib.sha256(google_sub.encode("utf-8")).hexdigest()[:16]
+    return f"{prefix[:47]}-{suffix}"
 
 
 # ==========================
@@ -120,12 +142,7 @@ def login():
         )
 
         if user and password_matches:
-
-            session.clear()
-
-            session["user_id"] = user["id"]
-            session["username"] = user["username"]
-            session.permanent = True
+            _start_session(user)
 
             log_event(
                 user["id"],
@@ -145,6 +162,123 @@ def login():
             )
 
     return render_template("login.html")
+
+
+@auth_bp.route("/google")
+def google_login():
+    if not current_app.config["GOOGLE_LOGIN_ENABLED"]:
+        flash("Login Google belum dikonfigurasi.", "warning")
+        return redirect(url_for("auth.login"))
+
+    return oauth.create_client("google").authorize_redirect(
+        current_app.config["GOOGLE_REDIRECT_URI"]
+    )
+
+
+@auth_bp.route("/google/callback")
+def google_callback():
+    if not current_app.config["GOOGLE_LOGIN_ENABLED"]:
+        flash("Login Google belum dikonfigurasi.", "warning")
+        return redirect(url_for("auth.login"))
+
+    try:
+        token = oauth.create_client("google").authorize_access_token()
+    except OAuthError:
+        current_app.logger.warning("Google OAuth callback gagal.")
+        flash("Autentikasi Google gagal. Silakan coba lagi.", "danger")
+        return redirect(url_for("auth.login"))
+
+    user_info = token.get("userinfo") if isinstance(token, Mapping) else None
+    if (
+        not isinstance(user_info, Mapping)
+        or user_info.get("email_verified") is not True
+    ):
+        current_app.logger.warning(
+            "Google OAuth ditolak karena email tidak terverifikasi."
+        )
+        flash("Email Google belum terverifikasi.", "danger")
+        return redirect(url_for("auth.login"))
+
+    google_sub = user_info.get("sub")
+    email = user_info.get("email")
+    if (
+        not isinstance(google_sub, str)
+        or not google_sub
+        or len(google_sub) > 255
+        or not isinstance(email, str)
+        or len(email) > 254
+    ):
+        current_app.logger.warning(
+            "Google OAuth mengembalikan profil tidak valid."
+        )
+        flash("Profil Google tidak valid.", "danger")
+        return redirect(url_for("auth.login"))
+
+    local_part, separator, domain = email.partition("@")
+    if (
+        not separator
+        or not local_part
+        or not domain
+        or any(character.isspace() for character in email)
+    ):
+        current_app.logger.warning(
+            "Google OAuth mengembalikan email tidak valid."
+        )
+        flash("Profil Google tidak valid.", "danger")
+        return redirect(url_for("auth.login"))
+
+    event_action = "LOGIN_GOOGLE"
+    with get_db() as db:
+        user = db.execute(
+            "SELECT id, username FROM users WHERE google_sub=?",
+            (google_sub,)
+        ).fetchone()
+
+        if user is None:
+            username = _google_username(email, google_sub)
+            password_hash = generate_password_hash(secrets.token_urlsafe(32))
+            try:
+                cursor = db.execute(
+                    """
+                    INSERT INTO users
+                    (username, password_hash, google_sub, created_at)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        username,
+                        password_hash,
+                        google_sub,
+                        datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    )
+                )
+            except sqlite3.IntegrityError:
+                user = db.execute(
+                    "SELECT id, username FROM users WHERE google_sub=?",
+                    (google_sub,)
+                ).fetchone()
+                if user is None:
+                    current_app.logger.error(
+                        "Username Google bertabrakan dengan akun yang ada."
+                    )
+                    flash(
+                        "Akun Google tidak dapat dibuat. Hubungi administrator.",
+                        "danger"
+                    )
+                    return redirect(url_for("auth.register"))
+            else:
+                user = db.execute(
+                    "SELECT id, username FROM users WHERE id=?",
+                    (cursor.lastrowid,)
+                ).fetchone()
+                event_action = "REGISTER_GOOGLE"
+
+    _start_session(user)
+    log_event(
+        user["id"],
+        event_action,
+        "Autentikasi Google berhasil."
+    )
+    return redirect(url_for("main.index"))
 
 
 # ==========================

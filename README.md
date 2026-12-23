@@ -77,16 +77,21 @@ python run.py
 
 Buka aplikasi melalui browser sesuai alamat lokal yang ditampilkan oleh Flask.
 
-### Deploy Landing Page ke GitHub Pages
+### Login Google dan Akses dari Ponsel
 
-Workflow `.github/workflows/pages.yml` menerbitkan `index.html` sebagai landing
-page statis saat ada push ke branch `main` atau dijalankan secara manual dari
-tab **Actions**. Di repository GitHub, buka **Settings > Pages** dan pilih
-**GitHub Actions** sebagai deployment source.
+Login Google bersifat opsional. Buat OAuth Client ID bertipe **Web application**
+di Google Cloud Console, lalu daftarkan URL callback persis
+`https://DOMAIN-ANDA/google/callback`. Isi `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, dan `GOOGLE_REDIRECT_URI` di `.env` atau environment
+hosting. Jangan simpan client secret di repository. Akun Google baru hanya
+dibuat jika emailnya terverifikasi; akun lokal tidak otomatis digabung.
 
-GitHub Pages hanya menjalankan landing page statis tersebut; aplikasi Flask
-tetap memerlukan hosting backend tersendiri. Workflow Pages hanya mengunggah
-`index.html`, bukan kode aplikasi atau file konfigurasi repository.
+Tampilan aplikasi responsif untuk ponsel. Untuk akses melalui Wi-Fi lokal,
+atur `HOST=0.0.0.0` dan `MOCK_LOCK_ALLOWED_IP` ke alamat IP ponsel, kemudian
+buka `http://IP-KOMPUTER:5000` dari ponsel pada jaringan yang sama. Izinkan port
+tersebut hanya di jaringan privat. Login Google dari ponsel membutuhkan domain
+HTTPS yang dapat dijangkau publik dan callback yang terdaftar di Google Cloud;
+akses HTTP lokal bukan pengganti konfigurasi tersebut.
 
 ## Struktur Project
 
