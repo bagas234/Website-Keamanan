@@ -93,6 +93,22 @@ tersebut hanya di jaringan privat. Login Google dari ponsel membutuhkan domain
 HTTPS yang dapat dijangkau publik dan callback yang terdaftar di Google Cloud;
 akses HTTP lokal bukan pengganti konfigurasi tersebut.
 
+### Deploy Flask ke Vercel
+
+`pyproject.toml` mengarahkan Vercel ke aplikasi WSGI `app` di `run.py`.
+Hubungkan repository ke Vercel, lalu atur environment variables untuk
+`APP_ENV=production`, `SECRET_KEY` (minimal 32 karakter), dan
+`FILE_MASTER_KEY`. Untuk login Google, isi juga ketiga variabel OAuth di atas
+dan daftarkan callback menggunakan domain HTTPS Vercel.
+
+Konfigurasi entrypoint ini tidak menggantikan penyimpanan persisten. Aplikasi
+saat ini menyimpan SQLite dan file perangkat di disk lokal, sedangkan disk
+Vercel Functions tidak cocok untuk penyimpanan permanen. Firewall aplikasi
+juga secara default hanya mengizinkan satu IP. Sebelum dipakai sungguhan,
+siapkan database dan penyimpanan file terkelola serta kebijakan akses yang
+sesuai; jangan membuka akses publik dengan menonaktifkan proteksi tanpa
+pengganti.
+
 ## Struktur Project
 
 ```text
